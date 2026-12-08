@@ -2,6 +2,8 @@
 
 module Day02 (part1, part2) where
 
+import Data.Maybe (fromJust)
+
 -- https://adventofcode.com/2026/day/2
 
 waypoints :: [(Char, Int)]
@@ -13,9 +15,7 @@ maxDistanceWaypoints = "rvbgyo"
 distance :: Char -> Char -> Int
 distance a b = longMod (mod (lookupWaypoint b - lookupWaypoint a) (length waypoints))
   where
-    lookupWaypoint c = case lookup c waypoints of
-      Just n -> n
-      Nothing -> error "Invalid waypoint"
+    lookupWaypoint c = fromJust (lookup c waypoints)
     longMod n = if n == 0 then length waypoints else n
 
 totalDistance :: String -> Int

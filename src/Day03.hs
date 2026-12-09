@@ -20,13 +20,14 @@ squares coords = [ ((x1, y1), (x2, y2)) | (x1, y1) <- coords, (x2, y2) <- coords
     where
         treeSet = Set.fromList coords
 
-
 corner1 :: (Int, Int) -> (Int, Int) -> (Int, Int)
 corner1 (x1, y1) (x2, y2) = (x1 - (y2 - y1), y1 + (x2 - x1))
 
 corner2 :: (Int, Int) -> (Int, Int) -> (Int, Int)
 corner2 (x1, y1) (x2, y2) = (x2 - (y2 - y1), y2 + (x2 - x1))
 
+  -- each square has one side pointing right and down (or straight right),
+  -- so x2 > x1 && y2 >= y1 counts every square once
 squaresRotated :: [(Int, Int)] -> [((Int, Int), (Int, Int))]
 squaresRotated coords = [ ((x1, y1), (x2, y2)) | (x1, y1) <- coords, (x2, y2) <- coords, x2 > x1, y2 >= y1, Set.member (corner1 (x1, y1) (x2, y2)) treeSet, Set.member (corner2 (x1, y1) (x2, y2)) treeSet  ]
     where

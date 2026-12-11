@@ -16,7 +16,7 @@ distance :: Char -> Char -> Int
 distance a b = longMod (mod (lookupWaypoint b - lookupWaypoint a) (length waypoints))
   where
     lookupWaypoint c = fromJust (lookup c waypoints)
-    longMod n = if n == 0 then length waypoints else n
+    longMod n        = if n == 0 then length waypoints else n
 
 totalDistance :: String -> Int
 totalDistance path = sum $ zipWith distance path (drop 1 path)

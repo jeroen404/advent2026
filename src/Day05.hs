@@ -3,7 +3,7 @@ module Day05 (part1, part2) where
 import Data.Char (intToDigit)
 import Data.List.Split (splitOn)
 import qualified Data.Set as Set
-import Control.Monad (replicateM)
+
 -- https://adventofcode.com/2026/day/5
 
 
@@ -41,18 +41,25 @@ parseButton s = case splitOn "->" s of
 parseLine :: String -> [Button]
 parseLine line = map (parseButton . filter (\c -> notElem c "[]")) (splitOn " " line)
 
-buttonPermute :: [Button] -> Int -> [[Button]]
-buttonPermute buttonlist n = replicateM n buttonlist
+-- all numbers you can reach from these numbers with one more press
+step :: [Button] -> Set.Set Int -> (Int -> Bool) -> Set.Set Int
+step buttons values limiter = Set.fromList (filter limiter [ press b v | v <- Set.toList values, b <- buttons ])
 
-calculate :: [Button] -> Int -> Int
-calculate [] n = n
-calculate (b:bs) n = calculate bs (press b n)
+reachable :: [Button] -> Int -> Set.Set Int -> (Int -> Bool) -> Set.Set Int
+reachable _ 0 values _ = values
+reachable buttons presses values limiter = reachable buttons (presses - 1) (step buttons values limiter) limiter
 
-allSolutions :: [Button] -> Int -> Int -> [Int]
-allSolutions buttonlist n start = Set.toList $ Set.fromList [calculate perm start | perm <- buttonPermute buttonlist n]
+explore :: [Button] -> (Int -> Bool) -> Set.Set Int -> Set.Set Int -> Set.Set Int
+explore buttons limiter seen new
+    | Set.null new = seen --no new numbers to explore
+    | otherwise    = explore buttons limiter (Set.union seen newer) newer
+    where
+      newer = Set.difference (step buttons new limiter) seen
+
 
 part1 :: String -> String
-part1 input = show $ sum $ allSolutions (parseLine(head (lines input))) 3 0
+part1 input = show $ sum $ reachable (parseLine(head (lines input))) 3 (Set.singleton 0) (const True) 
 
 part2 :: String -> String
-part2 _ = "not solved yet"
+part2 input = show $ sum $ explore (parseLine(head (lines input))) (<= maxValue) (Set.singleton 0) (Set.singleton 0)
+  where maxValue = 9999

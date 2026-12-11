@@ -5,7 +5,6 @@ import Data.List.Split (splitOn)
 import qualified Data.Map as Map
 import qualified Data.Set as Set
 import Data.List (nub)
-import qualified GHC.TypeNats as Confusing
 
 -- https://adventofcode.com/2026/day/6
 

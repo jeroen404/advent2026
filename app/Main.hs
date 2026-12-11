@@ -1,6 +1,8 @@
 module Main (main) where
 
+import Control.Exception (evaluate)
 import Data.Maybe (fromMaybe)
+import GHC.Clock (getMonotonicTime)
 import System.Environment (getArgs)
 import Text.Printf (printf)
 import Text.Read (readMaybe)
@@ -56,5 +58,27 @@ solveDay dayArg fileArg =
       Just (part1, part2) -> do
         let file = fromMaybe (printf "input/day%02d.txt" n) fileArg
         input <- readFile file
-        putStrLn ("Part 1: " ++ part1 input)
-        putStrLn ("Part 2: " ++ part2 input)
+        -- readFile is lazy: read the whole file now, so reading it isn't timed as part of part 1
+        _ <- evaluate (length input)
+        runPart "Part 1" part1 input
+        runPart "Part 2" part2 input
+
+-- Runs one part on the input and prints its answer and how long it took.
+-- Only the part itself is timed, not reading the input or printing.
+runPart :: String -> (String -> String) -> String -> IO ()
+runPart label part input = do
+  start <- getMonotonicTime
+  -- Haskell is lazy: without forcing, the answer would only be computed
+  -- while printing, after the clock has already stopped.
+  answer <- evaluate (forceString (part input))
+  end <- getMonotonicTime
+  printf "%s: %s  (%s)\n" label answer (formatDuration (end - start))
+
+-- Returns the same string, but evaluating it computes every character.
+forceString :: String -> String
+forceString s = foldr seq () s `seq` s
+
+formatDuration :: Double -> String
+formatDuration secs
+  | secs < 1 = printf "%.2f ms" (secs * 1000)
+  | otherwise = printf "%.2f s" secs

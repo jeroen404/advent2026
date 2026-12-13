@@ -1,12 +1,15 @@
+{-# OPTIONS_GHC -Wno-x-partial #-}
 module Day09 (part1, part2) where
 
 -- https://adventofcode.com/2026/day/9
 
-import qualified Data.Map as Map
 import Data.List (find)
+import Data.Array ( Array, (//), array, assocs )   
+import Data.Array.IArray ((!?))
+
 
 type Pos = (Int, Int)
-type Grid = Map.Map Pos Char
+type Grid = Array Pos Char
 type PosSolver = Grid -> Pos -> Maybe Pipe
 
 data Direction = N | S | E | W
@@ -53,7 +56,7 @@ pipeTypeMap = [
     ]
 
 side :: Grid -> Pos -> Direction -> IsSide
-side grid pos dir = case Map.lookup (move pos dir) grid of
+side grid pos dir = case grid !? (move pos dir) of
     Nothing  -> No        -- off the board
     Just '#' -> No
     Just '.' -> Unknown
@@ -64,7 +67,7 @@ side grid pos dir = case Map.lookup (move pos dir) grid of
 -- follow a trace until a '.' is met
 -- incomingDir is the "from" direction, not the movement
 trace :: Grid -> Pos -> Direction -> Pos
-trace grid pos incomingDir = case Map.lookup pos grid of
+trace grid pos incomingDir = case grid !? pos of
     Just '.' -> pos
     Just '#' -> pos
     Just c   -> case lookup c pipeTypeMap of
@@ -105,25 +108,31 @@ solvePosLoop grid pos =
             [d] -> [ dir | (dir, Unknown) <- sides, move pos dir /= trace grid (move pos d) (opposite d) ]
             _   -> [ dir | (dir, Unknown) <- sides ]
 
-solveStep :: PosSolver -> Grid -> Grid
-solveStep solverFn grid = Map.fromList
-    [ (pos, symbol pipe) | (pos, '.') <- Map.toList grid, Just pipe <- [solverFn grid pos] ]
+
+solveStep :: PosSolver -> Grid -> [(Pos, Char)]
+solveStep solverFn grid =
+      [ (pos, symbol pipe) | (pos, '.') <- assocs grid, Just pipe <- [solverFn grid pos] ]
 
 solver :: PosSolver -> Grid -> Grid
 solver solverFn grid
-    | Map.null new = grid
-    | otherwise    = solver solverFn (Map.union new grid)
-        where new = solveStep solverFn grid
+    | null new  = grid
+    | otherwise = solver solverFn (grid // new)
+  where new = solveStep solverFn grid
+
 
 -- printerhead cost
 positionCost :: Pos -> Int
 positionCost (x, y) = 1 + y + 1000 * x
 
 totalGridCost :: Grid -> Int
-totalGridCost grid = sum [ (cost pipe * positionCost pos) | (pos, c) <- Map.toList grid, Just pipe <- [lookup c pipeTypeMap] ]
+totalGridCost grid = sum [ (cost pipe * positionCost pos) | (pos, c) <- assocs grid, Just pipe <- [lookup c pipeTypeMap] ]
 
 parseGrid :: [String] -> Grid
-parseGrid input = Map.fromList [((x, y), c) | (y, row) <- zip [0..] input, (x, c) <- zip [0..] row]
+parseGrid input = array ((0, 0), (maxX, maxY)) [
+    ((x, y), c) | (y, row) <- zip [0..] input, (x, c) <- zip [0..] row ]
+    where
+        maxY = length input - 1
+        maxX = length (head input) - 1
 
 part1 :: String -> String
 part1 input = show (totalGridCost (solver solvePos startGrid))

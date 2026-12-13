@@ -1,11 +1,13 @@
 {-# OPTIONS_GHC -Wno-x-partial #-}
 module Day05 (part1, part2) where
+
+-- https://adventofcode.com/2026/day/5
+
 import Data.Char (intToDigit)
 import Data.List.Split (splitOn)
 import qualified Data.Set as Set
 
--- https://adventofcode.com/2026/day/5
-
+type ValueSet = Set.Set Int
 
 data Button
     = Append Int          -- append X
@@ -42,14 +44,14 @@ parseLine :: String -> [Button]
 parseLine line = map (parseButton . filter (\c -> notElem c "[]")) (splitOn " " line)
 
 -- all numbers you can reach from these numbers with one more press
-step :: [Button] -> Set.Set Int -> (Int -> Bool) -> Set.Set Int
+step :: [Button] -> ValueSet -> (Int -> Bool) -> ValueSet
 step buttons values limiter = Set.fromList (filter limiter [ press b v | v <- Set.toList values, b <- buttons ])
 
-reachable :: [Button] -> Int -> Set.Set Int -> (Int -> Bool) -> Set.Set Int
+reachable :: [Button] -> Int -> ValueSet -> (Int -> Bool) -> ValueSet
 reachable _ 0 values _ = values
 reachable buttons presses values limiter = reachable buttons (presses - 1) (step buttons values limiter) limiter
 
-explore :: [Button] -> (Int -> Bool) -> Set.Set Int -> Set.Set Int -> Set.Set Int
+explore :: [Button] -> (Int -> Bool) -> ValueSet -> ValueSet -> ValueSet
 explore buttons limiter seen new
     | Set.null new = seen --no new numbers to explore
     | otherwise    = explore buttons limiter (Set.union seen newer) newer

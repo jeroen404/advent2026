@@ -2,11 +2,13 @@
 
 module Day07 (part1, part2) where
 
+-- https://adventofcode.com/2026/day/7
+
 import Data.List.Split (splitOn)
 import qualified Data.Map as Map
 import Control.Monad (guard)
 
--- https://adventofcode.com/2026/day/7
+type PositionMap = Map.Map String (Int, Int)
 
 data Rule 
     = At Int Int -- At x y absolute
@@ -33,7 +35,7 @@ parsePair s = case splitOn "," (filter (/= '+') s) of
     _      -> error ("bad pair: " ++ s)
 
 
-solve :: Rule -> Map.Map String (Int, Int) -> Maybe (Int, Int)
+solve :: Rule -> PositionMap -> Maybe (Int, Int)
 solve (From x y s) known = case Map.lookup s known of
     Just (sx, sy) -> Just (sx + x, sy + y)
     Nothing       -> Nothing
@@ -46,7 +48,7 @@ solve (Between a b) known = do
     
 
 -- go over all the rules and see if the arguments have a know position
-solveStep :: [(String, Rule)] -> Map.Map String (Int, Int) -> Map.Map String (Int, Int)
+solveStep :: [(String, Rule)] -> PositionMap -> PositionMap
 solveStep rules alreadySolved = Map.fromList $ do
     (name, rule) <- rules
     guard (Map.notMember name alreadySolved)
@@ -54,7 +56,7 @@ solveStep rules alreadySolved = Map.fromList $ do
         Just pos -> [(name, pos)]
         Nothing  -> []
 
-solver :: [(String, Rule)] -> Map.Map String (Int, Int) -> Map.Map String (Int, Int) 
+solver :: [(String, Rule)] -> PositionMap -> PositionMap 
 solver rules alreadySolved
     | Map.null newSolved = alreadySolved
     | otherwise = solver rules (Map.union alreadySolved newSolved)

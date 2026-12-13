@@ -1,12 +1,15 @@
 {-# OPTIONS_GHC -Wno-x-partial #-}
 module Day06 (part1, part2) where
 
+-- https://adventofcode.com/2026/day/6
+
 import Data.List.Split (splitOn)
 import qualified Data.Map as Map
 import qualified Data.Set as Set
 import Data.List (nub)
 
--- https://adventofcode.com/2026/day/6
+type ConnectionsMap = Map.Map Int [Int]
+type DistanceMap = Map.Map Int Int
 
 connections :: Int -> [Int] -> [(Int,[Int])]
 connections light neighbours = [(light, neighbours)] ++ [(x, [light]) | x <- neighbours]
@@ -19,11 +22,11 @@ parseLine line = case splitOn "-" line of
   [light, neighboursStr] -> connections (read light) (map read (splitOn "," neighboursStr))
   _ -> error ("Invalid line format on line: " ++ line)
 
-cornerLights :: Map.Map Int [Int] -> [Int]
+cornerLights :: ConnectionsMap -> [Int]
 cornerLights conns = [light | (light, neighbours) <- Map.toList conns, length neighbours == 2]
 
 -- make a distance map from the light graph, starting at a light (singleton set with distance 0)
-bfs :: Map.Map Int [Int] -> Map.Map Int Int -> Set.Set Int -> Int -> Map.Map Int Int
+bfs :: ConnectionsMap -> DistanceMap -> Set.Set Int -> Int -> DistanceMap
 bfs graph dist frontier d
     | Set.null frontier = dist
     | otherwise         = bfs graph newDist next (d + 1)
@@ -33,13 +36,13 @@ bfs graph dist frontier d
       -- give those new lights distance d + 1
       newDist = Map.union dist (Map.fromList [ (n, d + 1) | n <- Set.toList next ])
 
-lightDistance :: Map.Map Int [Int] -> Int -> Map.Map Int Int
+lightDistance :: ConnectionsMap -> Int -> DistanceMap
 lightDistance graph light = bfs graph (Map.singleton light 0) (Set.singleton light) 0
 
-lightDistances :: Map.Map Int [Int] -> [Int] -> Map.Map Int (Map.Map Int Int)                                                                                                                     
+lightDistances :: ConnectionsMap -> [Int] -> Map.Map Int DistanceMap
 lightDistances graph lights = Map.fromList [(l, lightDistance graph l) | l <- lights]
 
-findCommonDistanceLight :: [Map.Map Int Int] -> Int
+findCommonDistanceLight :: [DistanceMap] -> Int
 findCommonDistanceLight dists = head [l | l <- allLights,  length (nub (map (Map.lookup l ) dists)) == 1]
     where allLights = Map.keys(head dists)
 
@@ -67,7 +70,7 @@ coordinates distCornerA distCornerB width = (x, y)
       x = div (distCornerA - distCornerB + width) 2
       y = div (distCornerB + distCornerA - width) 2
 
-coordinatesAll :: Map.Map Int Int -> Map.Map Int Int -> Int -> Map.Map Int (Int, Int)
+coordinatesAll :: DistanceMap -> DistanceMap -> Int -> Map.Map Int (Int, Int)
 coordinatesAll distMapCornerA distMapCornerB width = Map.fromList [(l, coordinates (distMapCornerA Map.! l) (distMapCornerB Map.! l) width) | l <- allLights]
     where allLights = Map.keys distMapCornerA
 

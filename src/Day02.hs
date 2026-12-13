@@ -1,10 +1,9 @@
 {-# OPTIONS_GHC -Wno-x-partial #-}
-
 module Day02 (part1, part2) where
 
-import Data.Maybe (fromJust)
-
 -- https://adventofcode.com/2026/day/2
+
+import Data.Maybe (fromJust)
 
 waypoints :: [(Char, Int)]
 waypoints = zip "roygbv" [1..]

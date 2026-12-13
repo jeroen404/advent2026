@@ -106,19 +106,14 @@ solvePosLoop grid pos =
             _   -> [ dir | (dir, Unknown) <- sides ]
 
 solveStep :: PosSolver -> Grid -> Grid
-solveStep solverFn grid = Map.mapWithKey update grid
-    where
-        update pos c
-            | c == '.' = case solverFn grid pos of
-                Just pipe -> symbol pipe
-                Nothing   -> c
-            | otherwise = c
+solveStep solverFn grid = Map.fromList
+    [ (pos, symbol pipe) | (pos, '.') <- Map.toList grid, Just pipe <- [solverFn grid pos] ]
 
 solver :: PosSolver -> Grid -> Grid
 solver solverFn grid
-    | grid == next = grid
-    | otherwise   = solver solverFn next
-    where next = solveStep solverFn grid
+    | Map.null new = grid
+    | otherwise    = solver solverFn (Map.union new grid)
+        where new = solveStep solverFn grid
 
 -- printerhead cost
 positionCost :: Pos -> Int

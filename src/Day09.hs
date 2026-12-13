@@ -101,6 +101,7 @@ solvePosLoop grid pos =
         yes     = [ dir | (dir, Yes) <- sides ]
         unknown = case yes of
             -- when there is only one "yes" direction, exclude the one that leads back to it in a trace, so don't make loops
+            -- a trick I totally came up with on my own and not whispered by mr robot
             [d] -> [ dir | (dir, Unknown) <- sides, move pos dir /= trace grid (move pos d) (opposite d) ]
             _   -> [ dir | (dir, Unknown) <- sides ]
 
